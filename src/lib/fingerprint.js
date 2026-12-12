@@ -322,6 +322,44 @@ export const PROFILES = [
     },
   },
   {
+    id: 'meta-ai-class',
+    name: 'Meta AI class',
+    family: 'Meta AI consumer assistant',
+    expect: {
+      words: [60, 500, 120, 1],
+      avgSentenceWords: [7, 18, 6, 1.5],
+      ttr: [0.4, 0.75, 0.2, 1.5],
+      headersPer100: [0, 1, 1, 1],
+      boldPer100: [0, 2, 1.5, 1],
+      listsPer100: [0, 6, 3, 1],
+      contractionsPer100: [2, 10, 3, 1.5],
+      firstPersonPer100: [1, 6, 2, 1],
+      exclamationsPer100: [0.3, 2.5, 1, 1],
+      greetingOpener: [1, 1, 0.5, 1.5],
+      emojiPer100: [0.5, 3, 1.5, 2],
+      hedgingPer100: [0, 2.5, 1.5, 1],
+      outroHelp: [0, 1, 0.6, 0.5],
+    },
+  },
+  {
+    id: 'kimi-class',
+    name: 'Kimi class',
+    family: 'Moonshot-style long-context assistant',
+    expect: {
+      words: [230, 1600, 150, 1],
+      avgSentenceWords: [12, 28, 9, 1.5],
+      paragraphWords: [30, 100, 30, 1],
+      ttr: [0.35, 0.7, 0.2, 1],
+      headersPer100: [0.3, 3, 1.2, 1.5],
+      boldPer100: [0.3, 4, 1.5, 1.5],
+      listsPer100: [1, 10, 3, 2],
+      codeFencesPer100: [0.2, 3, 1, 1.5],
+      contractionsPer100: [0.3, 4, 2.5, 1],
+      hedgingPer100: [0.3, 3, 2, 1],
+      emojiPer100: [0, 0.5, 0.8, 1],
+    },
+  },
+  {
     id: 'small-local-class',
     name: 'Small / local model',
     family: 'Small open model, plain output',
@@ -444,6 +482,8 @@ const EMPHATIC = `Photosynthesis is completely fundamental to life on Earth — 
 
 The process is highly organized. Light reactions produce ATP and NADPH and release oxygen into the air. Absolutely essential. Then the Calvin cycle fixes carbon dioxide into sugars, entirely powering growth from the roots to the canopy. Ultimately, every meal anyone has ever eaten began here — deeply, fundamentally, at the molecular level. That is not a small claim... it is simply true.`;
 
+const META_CASUAL = `Hey there! 👋 Great question — here's the quick version. Photosynthesis is basically how plants cook their own food. They catch sunlight with chlorophyll (that's the green stuff), mix it with water from the roots, and add CO2 from the air. Out pops sugar for the plant to eat, and oxygen for us to breathe. ✨ Don't overthink it: sun + water + air = plant food. Want me to keep going with the Calvin cycle, or break down why leaves look green?`;
+
 const FRIENDLY = `Great question — let me walk you through photosynthesis in a friendly way!
 
 Think of a leaf as a tiny solar kitchen. The plant takes in sunlight, water from the roots, and carbon dioxide from the air, and cooks them into sugar for food. Oxygen floats out as a leftover, which is lucky for us because we breathe it.
@@ -455,6 +495,32 @@ A few things to remember:
 
 Let me know if you'd like a simple diagram next, or know if you want examples from trees versus grass — happy to tailor it!`;
 
+const LONGFORM = `## How photosystem II splits water
+
+The following walks through the oxygen-evolving complex step by step, in the order the events occur.
+
+### Step 1: light capture
+Photon absorption by reaction-center chlorophyll P680 raises an electron to an excited state. The electron leaves through a chain of acceptors, and the oxidized P680+ is re-reduced by a tyrosine residue on the D1 protein.
+
+### Step 2: water oxidation
+The manganese cluster accumulates four oxidizing equivalents across the S-state cycle:
+
+1. S0 to S1: one electron removed
+2. S1 to S2: a second electron removed
+3. S2 to S3: a third oxidation, with substrate water binding
+4. S3 to S0: O-O bond formation and oxygen release
+
+### Step 3: product handling
+A simple model of the cycle can be written as:
+
+\`\`\`text
+S0 -> S1 -> S2 -> S3 -> [O2 released] -> S0
+\`\`\`
+
+For example, inhibitors such as DCMU block electron flow after QA, which stalls the whole sequence. Other herbicides bind at different sites along the chain and produce the same macroscopic effect: electron transport stops, ATP production falls, and the Calvin cycle starves within minutes.
+
+Taken together, the cluster stores oxidizing power until four equivalents are available, then releases one oxygen molecule and resets to S0, ready for the next photon.`;
+
 export const DEMO_SAMPLES = [
   { id: 'structured', label: 'Structured', profileId: 'gpt-4-class', text: STRUCTURED },
   { id: 'reflective', label: 'Reflective', profileId: 'claude-class', text: REFLECTIVE },
@@ -464,6 +530,8 @@ export const DEMO_SAMPLES = [
   { id: 'formal', label: 'Formal', profileId: 'qwen-class', text: FORMAL },
   { id: 'emphatic', label: 'Emphatic', profileId: 'glm-class', text: EMPHATIC },
   { id: 'friendly', label: 'Friendly', profileId: 'gemma-class', text: FRIENDLY },
+  { id: 'casual', label: 'Casual', profileId: 'meta-ai-class', text: META_CASUAL },
+  { id: 'longform', label: 'Longform', profileId: 'kimi-class', text: LONGFORM },
 ];
 
 // Probe prompts in the spirit of the LLMmap query strategy (USENIX

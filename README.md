@@ -23,7 +23,7 @@ Then open the local URL Vite prints (usually http://localhost:5173). The product
 ## What it does
 
 - **Extracts stylometric signals.** Word and sentence counts, average sentence length, vocabulary richness (type-token ratio), markdown habits (headers, bold, lists, tables, code fences), contractions, first/second person rates, hedging and assertive vocabulary, filler and characteristic phrases, refusal wording, greeting openers, help-offer closings, emoji, punctuation rates and script share (for example Cyrillic).
-- **Ranks eleven archetypes.** GPT-4, Claude, Gemini, DeepSeek, Grok, Qwen, GLM, Gemma and Llama classes, Mistral class and small/local models are scored against expected signal ranges, weighted by how discriminating each signal is. The top candidate shows its matched signals and its weakest expectations side by side.
+- **Ranks thirteen archetypes.** GPT-4, Claude, Gemini, DeepSeek, Grok, Qwen, GLM, Gemma, Meta AI and Kimi classes, Llama and Mistral classes and small/local models are scored against expected signal ranges, weighted by how discriminating each signal is. The top candidate shows its matched signals and its weakest expectations side by side.
 - **Grades a hypothesis.** Claim a model in the selector (or click its ranking row) and the page grades it Consistent, Plausible or Weak match by rank, so "this endpoint is really Claude" becomes a checkable statement.
 - **Ships probe prompts.** Eight copyable questions in the spirit of published fingerprinting research (identity, cutoff, counting, formatting, refusal style, stance, reasoning, translation), each with a note on why it discriminates. Paste several answers back together for a stronger sample.
 - **Logs hypotheses.** Record analyses into a session log and copy a plain-text report (signals, ranking, hypothesis verdict) into notes or a ticket.
@@ -42,13 +42,13 @@ There is no config file; the archetypes themselves are the configuration, in `sr
 | Option | Default | What it does |
 | --- | --- | --- |
 | Archetypes | 6 profiles | Expected signal ranges and weights per model family. |
-| Demo samples | Structured, Reflective, Concise | Built-in texts that rank first for GPT-4, Claude and Mistral classes respectively. |
+| Demo samples | Structured to Longform (10 texts) | Built-in texts that each rank first for their intended archetype. |
 | Probes | 8 prompts | Copyable questions modeled on the LLMmap query families. |
 | Verdict thresholds | Rank 1 / top 3 / rest | Consistent, Plausible, or Weak match for a claimed model. |
 
 ## How it works
 
-All analysis is a pure module, `src/lib/fingerprint.js`. `analyze()` turns text into a signal vector (lengths, markdown densities per 100 words, pronoun and hedge rates, characteristic phrase counts, refusal hits, opener/outro flags, emoji and script shares). Each archetype profile declares expected ranges with tolerances and weights for a subset of those signals; `scoreProfile` rewards values inside the range and decays outside it, and `rankProfiles` sorts the eleven scores. `verdictFor` grades a claimed hypothesis by its rank. The UI in `src/App.svelte` (built on `@monos/ui` components) recomputes on every keystroke and shows the matched and weakest signals behind the top score, so a conclusion can be audited signal by signal.
+All analysis is a pure module, `src/lib/fingerprint.js`. `analyze()` turns text into a signal vector (lengths, markdown densities per 100 words, pronoun and hedge rates, characteristic phrase counts, refusal hits, opener/outro flags, emoji and script shares). Each archetype profile declares expected ranges with tolerances and weights for a subset of those signals; `scoreProfile` rewards values inside the range and decays outside it, and `rankProfiles` sorts the thirteen scores. `verdictFor` grades a claimed hypothesis by its rank. The UI in `src/App.svelte` (built on `@monos/ui` components) recomputes on every keystroke and shows the matched and weakest signals behind the top score, so a conclusion can be audited signal by signal.
 
 ## What the research says
 

@@ -6,8 +6,8 @@ All notable changes to Model Fingerprint. Versions are ordered newest first.
 
 ### Added
 
-- Five more archetypes: DeepSeek, Grok, Qwen, GLM and Gemma classes, with characteristic-phrase and em-dash signals from the idiosyncrasies and Fileverity literatures, plus demo samples for each. The catalog is now eleven families.
-- `docs/research.md`: literature synthesis (LLMmap, idiosyncrasies, authorship attribution, Modelometry) and a reproducible robustness experiment (`scripts/research-experiment.mjs`) scoring 21/32 top-1 across truncation, markdown stripping and sentence shuffling, with the circularity caveat stated.
+- Seven more archetypes: DeepSeek, Grok, Qwen, GLM, Gemma, Meta AI and Kimi classes, with characteristic-phrase, intensifier, em-dash and code-fence signals from the idiosyncrasies and Fileverity literatures, plus demo samples for each. The catalog is now thirteen families with ten demo texts.
+- `docs/research.md`: literature synthesis (LLMmap, idiosyncrasies, authorship attribution, Modelometry) and a reproducible robustness experiment (`scripts/research-experiment.mjs`) scoring 25/40 top-1 across truncation, markdown stripping and sentence shuffling, with the circularity caveat stated.
 
 ## 0.1.0 (2026-12-12)
 

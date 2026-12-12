@@ -26,30 +26,30 @@ The tool therefore reports similarity to archetypes, never identification, and t
 
 Question: how stable is the tier-3 scorer when the sample is degraded the way real samples arriving from third-party endpoints routinely are (shorter than the demo, stripped of markdown by a wrapper, reordered)?
 
-Method: `scripts/research-experiment.mjs` runs the shipped scorer (`src/lib/fingerprint.js`) over eight authored demo samples, one per archetype, under four variants each: full text, truncated to the first 40% of characters, markdown stripped (headers, bold markers and list markers removed), and sentences shuffled with a fixed seed. Reproduce with:
+Method: `scripts/research-experiment.mjs` runs the shipped scorer (`src/lib/fingerprint.js`) over ten authored demo samples, one per archetype with a demo, under four variants each: full text, truncated to the first 40% of characters, markdown stripped (headers, bold markers and list markers removed), and sentences shuffled with a fixed seed. Reproduce with:
 
 ```bash
 node scripts/research-experiment.mjs
 ```
 
-Results from the run recorded for v0.1.0 (32 cases):
+Results from the run recorded with the thirteen-archetype catalog (40 cases):
 
 | Variant | Top-1 correct |
 | --- | --- |
-| Full text | 8/8 |
-| Truncated to 40% | 2/8 |
-| Markdown stripped | 6/8 |
-| Sentences shuffled | 5/8 |
-| Overall | 21/32 (66%) |
+| Full text | 10/10 |
+| Truncated to 40% | 2/10 |
+| Markdown stripped | 7/10 |
+| Sentences shuffled | 6/10 |
+| Overall | 25/40 (63%) |
 
 Findings, stated plainly:
 
-- **Length is the weakest link.** Truncation breaks six of eight demos, mostly by pushing word counts below archetype ranges while the generic small/local and Mistral profiles absorb the shortfall. Samples under roughly 80 words should be treated as hints, not evidence. This matches the literature direction (more probes and longer traces help monotonically in LLMmap) even though our numbers are self-consistency, not accuracy.
-- **The GPT-4-class demo is formatting-dependent.** Stripping markdown or shuffling sentences drops it below Llama class, because its discriminating signals are headers, bold and lists. The idiosyncrasies ablations say real GPT text survives both operations via word choice; our structured demo was authored with thin word-choice signal (no hedging or stance words), so it leans on format. That is a demo limitation worth knowing before trusting a format-only verdict.
-- **Reflective and concise demos are robust to everything tested.** Word-level signals (hedging, sentence rhythm, brevity) survive truncation at 40% (still ~80 words), markdown loss (there was little to lose), and shuffling.
+- **Length is the weakest link.** Truncation breaks eight of ten demos, mostly by pushing word counts below archetype ranges while the generic small/local and Mistral profiles absorb the shortfall. Samples under roughly 80 words should be treated as hints, not evidence. This matches the literature direction (more probes and longer traces help monotonically in LLMmap) even though our numbers are self-consistency, not accuracy.
+- **The GPT-4-class and DeepSeek demos are formatting-dependent.** Stripping markdown or shuffling sentences drops both below generic profiles, because their discriminating signals lean on headers, bold, lists and enumerations. The idiosyncrasies ablations say real GPT and DeepSeek text survives both operations via word choice; our structured and breakdown demos were authored with thinner word-choice signal than the real thing, so they lean on format. That is a demo limitation worth knowing before trusting a format-only verdict.
+- **Reflective and concise demos are robust to everything tested.** Word-level signals (hedging, sentence rhythm, brevity) survive truncation at 40% (still ~80 words), markdown loss (there was little to lose), and shuffling. Discursive, emphatic and casual demos are likewise robust to stripping and shuffling, failing only when truncated.
 - **Near-misses concentrate where the literature predicts.** The largest confusions in case studies (Qwen versus GPT, fine-tuned siblings) are exactly the pairs a range scorer with overlapping ranges will blur, and version drift inside a family (Modelometry's per-version recall spread) is invisible to family-level ranges by construction.
 
-Circularity caveat, required reading: the demo texts were authored to hit their archetypes, so the 8/8 full-text result measures scorer self-consistency, not accuracy against ground-truth model outputs. No live endpoints were queried for this experiment (no API keys in the build environment, and browser CORS makes provenance-unknown sampling unreliable). The literature numbers above are the ground-truth evidence; this experiment only shows where the shipped heuristic is brittle.
+Circularity caveat, required reading: the demo texts were authored to hit their archetypes, so the 10/10 full-text result measures scorer self-consistency, not accuracy against ground-truth model outputs. No live endpoints were queried for this experiment (no API keys in the build environment, and browser CORS makes provenance-unknown sampling unreliable). The literature numbers above are the ground-truth evidence; this experiment only shows where the shipped heuristic is brittle.
 
 ## References
 

@@ -12,7 +12,7 @@ Developers and researchers auditing third-party API endpoints that claim to serv
 
 ## Product Purpose
 
-Model Fingerprint estimates the probable LLM family behind a response from stylistic signals: markdown habits, sentence rhythm, hedging, refusal wording, characteristic phrases and more. It ranks eleven archetypes with the evidence shown, grades a claimed model as Consistent, Plausible or Weak match, and ships probe prompts drawn from published fingerprinting research so better samples can be collected on purpose. Success is a hypothesis a researcher can act on and defend, with the limits of the method stated on the same screen.
+Model Fingerprint estimates the probable LLM family behind a response from stylistic signals: markdown habits, sentence rhythm, hedging, refusal wording, characteristic phrases and more. It ranks thirteen archetypes with the evidence shown, grades a claimed model as Consistent, Plausible or Weak match, and ships probe prompts drawn from published fingerprinting research so better samples can be collected on purpose. Success is a hypothesis a researcher can act on and defend, with the limits of the method stated on the same screen.
 
 ## Positioning
 
@@ -27,7 +27,7 @@ The researcher copies a response from a suspect endpoint (ideally answers to sev
 Confirmed capabilities:
 
 - signal extraction over pasted text: length, sentence rhythm, vocabulary richness, markdown densities, pronoun and hedging rates, filler and characteristic phrases, refusal hits, opener/outro flags, emoji, punctuation and script share.
-- Ranking of eleven archetypes (GPT-4, Claude, Gemini, DeepSeek, Grok, Qwen, GLM, Gemma, Llama and Mistral classes plus small/local models) with per-profile matched and weakest signals shown.
+- Ranking of thirteen archetypes (GPT-4, Claude, Gemini, DeepSeek, Grok, Qwen, GLM, Gemma, Meta AI and Kimi classes, Llama and Mistral classes plus small/local models) with per-profile matched and weakest signals shown.
 - Hypothesis grading: a claimed model is graded Consistent (rank 1), Plausible (top 3) or Weak match, by clicking its ranking row or the claim selector.
 - Eight copyable probe prompts modeled on published query families (identity, cutoff, counting, formatting, refusal style, stance, reasoning, translation), each with its rationale.
 - Demo samples that rank first for their intended archetypes, and a session hypothesis log with a copyable text report.
@@ -44,7 +44,7 @@ Explicitly not built, and not to be assumed: calling suspect endpoints directly 
 
 ## Brand Commitments
 
-The name Model Fingerprint in the top bar (`model-fingerprint`) with the descriptor "Which LLM wrote that?" The voice is plain and forensically careful: buttons say "Log analysis", verdicts say "Consistent", not "Confirmed". The eleven archetype names are family-level stylistic hypotheses; retuning a profile changes verdicts already pasted into tickets, so treat profile edits like measurement changes and note them in the changelog.
+The name Model Fingerprint in the top bar (`model-fingerprint`) with the descriptor "Which LLM wrote that?" The voice is plain and forensically careful: buttons say "Log analysis", verdicts say "Consistent", not "Confirmed". The thirteen archetype names are family-level stylistic hypotheses; retuning a profile changes verdicts already pasted into tickets, so treat profile edits like measurement changes and note them in the changelog.
 
 ## Evidence on Hand
 
