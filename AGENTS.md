@@ -1,6 +1,6 @@
 # AGENTS.md — agent context for `model-fingerprint`
 
-Model Fingerprint is a research tool: paste an LLM response sample, extract stylometric signals, and rank six model-family archetypes by similarity, with matched and weakest signals shown. It also ships probe prompts modeled on LLMmap (USENIX Security 2025) and grades a claimed model hypothesis by rank. Scores are heuristic similarity, never identification.
+Model Fingerprint is a research tool: paste an LLM response sample, extract stylometric signals, and rank eleven model-family archetypes by similarity, with matched and weakest signals shown. It also ships probe prompts modeled on LLMmap (USENIX Security 2025) and grades a claimed model hypothesis by rank. Scores are heuristic similarity, never identification.
 
 ## Run / build / test
 

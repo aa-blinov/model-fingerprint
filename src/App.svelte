@@ -1,5 +1,5 @@
 <script>
-  import { Badge, Button, SegmentedControl, SelectField, TextArea, Toaster, toast } from '@monos/ui';
+  import { Badge, Button, SelectField, TextArea, Toaster, toast } from '@monos/ui';
   import { Check, Copy, Moon, Plus, Sun, Trash2 } from 'lucide-svelte';
   import { DEMO_SAMPLES, PROBES, PROFILES, analyze, buildReport, rankProfiles, verdictFor } from './lib/fingerprint.js';
 
@@ -35,6 +35,12 @@
     ['Hedging / 100 words', (f) => f.hedgingPer100.toFixed(1)],
     ['GPT phrases / 100 words', (f) => f.gptPhrasesPer100.toFixed(1)],
     ['Claude phrases / 100 words', (f) => f.claudePhrasesPer100.toFixed(1)],
+    ['DeepSeek phrases / 100 words', (f) => f.deepseekPhrasesPer100.toFixed(1)],
+    ['Grok phrases / 100 words', (f) => f.grokPhrasesPer100.toFixed(1)],
+    ['Qwen phrases / 100 words', (f) => f.qwenPhrasesPer100.toFixed(1)],
+    ['Gemma phrases / 100 words', (f) => f.gemmaPhrasesPer100.toFixed(1)],
+    ['Intensifiers / 100 words', (f) => f.intensifiersPer100.toFixed(1)],
+    ['Em dashes / 100 words', (f) => f.emDashesPer100.toFixed(2)],
     ['Refusal phrases', (f) => String(f.refusalHits)],
     ['Emoji / 100 words', (f) => f.emojiPer100.toFixed(1)],
     ['Cyrillic share', (f) => `${Math.round(f.cyrillicRatio * 100)}%`],
@@ -46,8 +52,12 @@
     return 'warning';
   }
 
-  function loadDemo(id) {
-    const demo = DEMO_SAMPLES.find((d) => d.id === id);
+  // Loading through the binding keeps select and textarea in sync
+  // regardless of the order SelectField forwards its change event.
+  let loadedDemoId = DEMO_SAMPLES[0].id;
+  $: if (activeDemo !== loadedDemoId) {
+    loadedDemoId = activeDemo;
+    const demo = DEMO_SAMPLES.find((d) => d.id === activeDemo);
     if (demo) sampleText = demo.text;
   }
 
@@ -128,13 +138,15 @@
       <section class="rounded-ui border border-line bg-surface p-4 sm:p-5" aria-label="Response sample">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <h1 class="text-xs font-semibold uppercase tracking-wider">Response sample</h1>
-          <SegmentedControl
-            options={demoOptions}
-            bind:value={activeDemo}
-            label="Load a demo sample"
-            size="sm"
-            on:change={(e) => loadDemo(e.detail.value)}
-          />
+          <div class="w-44">
+            <SelectField
+              label="Load a demo sample"
+              variant="boxed"
+              size="sm"
+              options={demoOptions}
+              bind:value={activeDemo}
+            />
+          </div>
         </div>
         <div class="mt-3">
           <TextArea label="Paste text from the suspect API" variant="boxed" rows={11} placeholder="Paste a full response here..." bind:value={sampleText} />

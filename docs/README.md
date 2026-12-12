@@ -11,6 +11,7 @@
 | Document | What it covers |
 | --- | --- |
 | [architecture.md](architecture.md) | How Model Fingerprint is put together, and why. |
+| [research.md](research.md) | The literature basis and the robustness experiment results. |
 | [../README.md](../README.md) | The front door: what it does and how to run it. |
 
 ## Reading order
@@ -18,4 +19,5 @@
 New here: [../README.md](../README.md), then [architecture.md](architecture.md).
 
 Changing the code: [architecture.md](architecture.md), then
-[../AGENTS.md](../AGENTS.md) for the traps.
+[../AGENTS.md](../AGENTS.md) for the traps. Doubting the method:
+[research.md](research.md) for the evidence and its limits.

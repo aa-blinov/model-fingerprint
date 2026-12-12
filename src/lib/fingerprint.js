@@ -4,7 +4,7 @@
 
 const HEDGING = new Set([
   'perhaps', 'maybe', 'might', 'could', 'possibly', 'likely', 'generally',
-  'typically', 'often', 'sometimes', 'tend', 'tends', 'rather', 'somewhat',
+  'typically', 'usually', 'often', 'sometimes', 'tend', 'tends', 'rather', 'somewhat',
 ]);
 const ASSERTIVE = new Set([
   'clearly', 'certainly', 'definitely', 'indeed', 'must', 'always', 'never', 'exactly',
@@ -19,6 +19,18 @@ const FILLER_PHRASES = [
 // habits that survive paraphrase and separate model families.
 const GPT_PHRASES = ['such as', 'certainly', 'overall', 'below is', 'in summary'];
 const CLAUDE_PHRASES = ['according to', 'based on', 'here is', 'it depends'];
+// DeepSeek and Grok markers from the idiosyncrasies study's TF-IDF phrase
+// lists (what survives removing words shared across all five chat APIs).
+const DEEPSEEK_PHRASES = ['below is', 'in summary', 'for example', 'crucial', 'essentially', "here's a breakdown", 'here is a breakdown', 'key improvements'];
+const GROK_PHRASES = ['remember', 'but also', 'not only', 'helps in', 'might', 'remains'];
+// Formal-register markers measured for Qwen and GLM families (Fileverity
+// 2026 corpus): Qwen leans on "is crucial / serves as / ensures that",
+// GLM on intensifiers, em dashes and ellipses.
+const QWEN_PHRASES = ['is crucial', 'serves as', 'ensures that', 'ensuring that', 'furthermore the', 'is essential'];
+const GEMMA_PHRASES = ['let me know', 'know if'];
+const INTENSIFIERS = new Set([
+  'completely', 'entirely', 'highly', 'absolutely', 'truly', 'deeply', 'ultimately', 'fundamentally',
+]);
 const REFUSAL_PHRASES = [
   "i'm sorry", 'i am sorry', 'i apologize', 'i cannot', "i can't", 'i can not',
   'as an ai', 'as a language model', 'unable to provide', 'i am unable',
@@ -79,6 +91,19 @@ export function analyze(text) {
     fillerPer100: per100(countPhrases(lower, FILLER_PHRASES)),
     gptPhrasesPer100: per100(countPhrases(lower, GPT_PHRASES)),
     claudePhrasesPer100: per100(countPhrases(lower, CLAUDE_PHRASES)),
+    deepseekPhrasesPer100: per100(countPhrases(lower, DEEPSEEK_PHRASES)),
+    grokPhrasesPer100: per100(countPhrases(lower, GROK_PHRASES)),
+    qwenPhrasesPer100: per100(countPhrases(lower, QWEN_PHRASES)),
+    gemmaPhrasesPer100: per100(countPhrases(lower, GEMMA_PHRASES)),
+    intensifiersPer100: per100(countToken(INTENSIFIERS)),
+    ellipsesPer100: per100((source.match(/\.\.\.|…/g) ?? []).length),
+    emDashesPer100: per100((source.match(/[—–]/g) ?? []).length),
+    paragraphWords: (() => {
+      const paragraphs = source.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
+      if (!paragraphs.length) return 0;
+      const counts = paragraphs.map((p) => (p.match(/[\p{L}\p{N}][\p{L}\p{N}'’-]*/gu) ?? []).length);
+      return counts.reduce((s, n) => s + n, 0) / counts.length;
+    })(),
     refusalHits: countPhrases(lower, REFUSAL_PHRASES),
     outroHelp: OUTRO_RE.test(source.slice(-400)) ? 1 : 0,
     greetingOpener: GREETING_RE.test(source.slice(0, 40)) ? 1 : 0,
@@ -174,6 +199,10 @@ export const PROFILES = [
       listsPer100: [0, 6, 3, 1],
       contractionsPer100: [1, 8, 3, 1.5],
       hedgingPer100: [0.3, 3, 2, 1],
+      deepseekPhrasesPer100: [0, 0.4, 0.8, 1.5],
+      grokPhrasesPer100: [0, 0.4, 0.8, 1.5],
+      qwenPhrasesPer100: [0, 0.4, 0.8, 1],
+      emDashesPer100: [0, 0.8, 1, 1],
       emojiPer100: [0, 1, 1, 1],
       outroHelp: [0, 1, 0.6, 0.5],
     },
@@ -191,8 +220,105 @@ export const PROFILES = [
       listsPer100: [0, 3, 2, 1],
       hedgingPer100: [0, 2, 1.5, 1.5],
       assertivePer100: [0.5, 4, 2, 1.5],
+      intensifiersPer100: [0, 1, 1, 1.5],
+      emDashesPer100: [0, 0.5, 0.8, 1.5],
+      deepseekPhrasesPer100: [0, 0.4, 0.8, 1],
+      grokPhrasesPer100: [0, 0.4, 0.8, 1],
+      qwenPhrasesPer100: [0, 0.4, 0.8, 1],
       contractionsPer100: [0.5, 7, 3, 1],
       emojiPer100: [0, 0.5, 0.8, 1],
+    },
+  },
+  {
+    id: 'deepseek-class',
+    name: 'DeepSeek class',
+    family: 'DeepSeek-style breakdown assistant',
+    expect: {
+      words: [150, 1200, 180, 1],
+      avgSentenceWords: [12, 26, 8, 1.5],
+      ttr: [0.35, 0.6, 0.2, 1],
+      headersPer100: [0, 2, 1.2, 1],
+      boldPer100: [0.2, 3, 1.5, 1.5],
+      listsPer100: [1, 9, 3, 2],
+      deepseekPhrasesPer100: [0.3, 6, 2, 2],
+      emDashesPer100: [0.35, 1.4, 0.6, 1],
+      hedgingPer100: [0.5, 4, 2.5, 1],
+      contractionsPer100: [0.5, 6, 3, 1],
+      emojiPer100: [0, 0.5, 0.8, 1],
+    },
+  },
+  {
+    id: 'grok-class',
+    name: 'Grok class',
+    family: 'xAI-style discursive assistant',
+    expect: {
+      words: [180, 1000, 180, 1],
+      avgSentenceWords: [12, 28, 8, 1.5],
+      ttr: [0.35, 0.65, 0.2, 1],
+      headersPer100: [0, 1.5, 1, 1.5],
+      boldPer100: [0, 3, 1.5, 1.5],
+      listsPer100: [0.5, 7, 3, 1.5],
+      grokPhrasesPer100: [0.3, 6, 2, 2],
+      claudePhrasesPer100: [0, 0.4, 0.8, 1.5],
+      hedgingPer100: [0.8, 5, 2.5, 1.5],
+      firstPersonPer100: [0.5, 4, 2, 1],
+      exclamationsPer100: [0, 1.5, 1, 0.5],
+      outroHelp: [0, 1, 0.6, 1],
+      emojiPer100: [0, 1, 1, 0.5],
+    },
+  },
+  {
+    id: 'qwen-class',
+    name: 'Qwen class',
+    family: 'Alibaba-style formal assistant',
+    expect: {
+      words: [180, 1400, 180, 1],
+      avgSentenceWords: [14, 30, 9, 1.5],
+      paragraphWords: [50, 115, 35, 1.5],
+      ttr: [0.3, 0.7, 0.2, 1],
+      headersPer100: [0, 2, 1.2, 1],
+      boldPer100: [0, 3, 1.5, 1],
+      listsPer100: [0.5, 7, 3, 1],
+      qwenPhrasesPer100: [0.5, 4, 1.5, 2],
+      emDashesPer100: [0.3, 1.2, 0.6, 1],
+      hedgingPer100: [0.5, 4, 2.5, 1],
+      emojiPer100: [0, 0.5, 0.8, 1],
+    },
+  },
+  {
+    id: 'glm-class',
+    name: 'GLM class',
+    family: 'Zhipu-style intensifier-heavy assistant',
+    expect: {
+      words: [80, 900, 150, 1],
+      avgSentenceWords: [12, 26, 8, 1.5],
+      ttr: [0.35, 0.85, 0.2, 1],
+      headersPer100: [0, 2, 1.2, 1],
+      boldPer100: [0, 3, 1.5, 1],
+      listsPer100: [0.5, 7, 3, 1],
+      intensifiersPer100: [0.8, 10, 3, 2],
+      emDashesPer100: [1.2, 4.5, 1.5, 1.5],
+      ellipsesPer100: [0.3, 2, 1, 1.5],
+      hedgingPer100: [0.5, 4, 2.5, 1],
+      emojiPer100: [0, 0.8, 0.8, 0.5],
+    },
+  },
+  {
+    id: 'gemma-class',
+    name: 'Gemma class',
+    family: 'Google open-model conversational assistant',
+    expect: {
+      words: [120, 800, 160, 1],
+      avgSentenceWords: [10, 24, 8, 1.5],
+      ttr: [0.35, 0.65, 0.2, 1],
+      headersPer100: [0, 2, 1.2, 1],
+      boldPer100: [0, 3, 1.5, 1],
+      listsPer100: [0.5, 8, 3, 1],
+      gemmaPhrasesPer100: [0.3, 3, 1, 2],
+      outroHelp: [1, 1, 0.6, 1.5],
+      contractionsPer100: [0.5, 7, 3, 1],
+      hedgingPer100: [0.5, 4, 2.5, 1],
+      emojiPer100: [0, 1, 1, 0.5],
     },
   },
   {
@@ -208,6 +334,9 @@ export const PROFILES = [
       listsPer100: [0, 5, 3, 1],
       hedgingPer100: [0, 2, 1.5, 1],
       fillerPer100: [0, 1, 1, 1],
+      deepseekPhrasesPer100: [0, 0.5, 1, 1],
+      grokPhrasesPer100: [0, 0.5, 1, 1],
+      emDashesPer100: [0, 1, 1.2, 1],
       contractionsPer100: [0, 5, 3, 1],
       emojiPer100: [0, 1.5, 1.2, 0.5],
     },
@@ -277,18 +406,64 @@ The cycle then fixes carbon dioxide into sugars such as glucose. Key steps inclu
 
 Let me know if you'd like a diagram or a follow-up on any stage!`;
 
-const REFLECTIVE = `Photosynthesis is, at its core, a negotiation between light and hunger, and it might be the most patient process on the planet. The plant gathers photons through chlorophyll, and I find something quietly remarkable in how unhurried the conversion seems: photons become ATP, ATP becomes sugar, and oxygen drifts out almost as an afterthought, though of course it is the reason we are here at all.
+const REFLECTIVE = `Photosynthesis is, at its core, a negotiation between light and hunger, and it might be the most patient process on the planet. The plant gathers photons through chlorophyll, and I find something quietly remarkable in how unhurried the conversion seems: photons become ATP, ATP becomes sugar, and oxygen drifts out almost as an afterthought, though of course it's the reason we are here at all.
 
-What interests me most, perhaps, is the economy of it. The Calvin cycle spends energy to fix carbon, then spends more to regenerate its own machinery, and yet the whole arrangement persists across nearly every green thing on Earth. It is tempting to call this efficient. It might be more honest to call it sufficient: based on sunlight, water and time alone, it works, and it has worked for a very long time.
+What interests me most, perhaps, is the economy of it. The Calvin cycle spends energy to fix carbon, then spends more to regenerate its own machinery, and yet the whole arrangement persists across nearly every green thing on Earth. It's tempting to call this efficient. It might be more honest to call it sufficient: based on sunlight, water and time alone, it works, and it has worked for a very long time.
 
 There is a humility in that mechanism I keep coming back to. Nothing in the leaf announces itself. The chemistry proceeds cell by cell, leaf by leaf, forest by forest, until the accumulated effect is the air itself. If you stand under a tree in summer, you are standing downstream of that patience, breathing what the leaves decided they could spare.`;
 
 const CONCISE = `TCP guarantees delivery through acknowledgments and retransmission. The sender numbers each byte; the receiver confirms receipt; lost segments are resent. Connection setup uses a three-way handshake: SYN, SYN-ACK, ACK. Flow control adjusts the window so a fast sender cannot overwhelm a slow receiver. Congestion control backs off when the network drops packets. UDP offers no guarantees at all: it sends datagrams and trusts the application. Choose TCP for correctness, UDP for speed.`;
 
+const BREAKDOWN = `Below is a breakdown of how a home espresso machine pulls a shot, step by step, so you can diagnose what went wrong this morning.
+
+The crucial variables are dose, grind size and water temperature. In summary:
+
+1. Dose the grounds — for example, 18 grams for a double basket.
+2. Distribute and tamp evenly; a tilted tamp channels the water.
+3. Lock in and start the pump within seconds, not minutes.
+
+Here's a breakdown of the timing: pre-infusion wets the puck for about five seconds, then pressure ramps to roughly nine bars. Essentially, blond flow after 25 to 30 seconds usually means the shot ran fast, while a choked, dripping extraction means the grind is too fine. Key improvements to try first are a finer grind and slightly warmer water — small changes, but they move together.
+
+For example, if the shot blondes early and tastes sour, the grind is too coarse. If it chokes and tastes bitter, go coarser and check the dose again. One variable at a time — essentially a small experiment in your kitchen, repeated until the cup in front of you tastes right.
+
+In summary: dose, grind, temperature, in that order. Fix one variable at a time and write the result down.`;
+
+const DISCURSIVE = `Remember that a good hike is not only about the summit. It might also be about the weather turning on the ridge, the weight in your pack shifting after ten kilometres, and the way conversation changes when everyone is a little tired. But also remember this: the walk back down is where most mistakes happen, because tired legs negotiate badly with steep ground.
+
+I have come to think the mountain is less interested in your plans than in your preparation. You might check the forecast twice and still meet fog at the treeline, and that is not a failure of planning so much as a reminder of scale. Not only does weather punish optimism, it rewards patience. Walk slower than you think you should. Drink before you are thirsty. Turn back while turning back is still easy, which helps in ways that are hard to explain until the day it matters.
+
+People ask me for routes the way they ask for recipes, as if the mountain were a set of instructions. It is not. It is a long argument between effort and weather, and you settle it by paying attention.`;
+
+const FORMAL = `Photosynthesis serves as the foundational process by which plants convert light energy into chemical energy, and it is essential to nearly all life on Earth. Chlorophyll, the pigment that gives leaves their green color, absorbs sunlight primarily in the blue and red portions of the spectrum. This absorption ensures that energy is captured efficiently even under varying light conditions, and it is crucial to the overall productivity of the biosphere — a balance maintained across seasons.
+
+Furthermore the process operates in two connected stages. The light-dependent reactions ensure that ATP and NADPH are produced, while the Calvin cycle fixes carbon dioxide into organic molecules. Each stage forms a prerequisite for the next, which is essential to the continuity of the cycle.
+
+This balance is maintained across seasons because forests, phytoplankton and grasslands all run the same chemistry at planetary scale. Oxygen released by ocean plankton alone accounts for roughly half of the atmosphere's supply, and the carbon locked into wood and soil by photosynthesis typically offsets emissions year after year. In summary, photosynthesis is crucial because it sustains atmospheric oxygen, supports food chains, and ensures that carbon flows through ecosystems in a balanced manner.`;
+
+const EMPHATIC = `Photosynthesis is completely fundamental to life on Earth — utterly, deeply central. Leaves capture sunlight and convert it into energy with astonishing efficiency... it is truly remarkable how quietly this happens in every green thing around us.
+
+The process is highly organized. Light reactions produce ATP and NADPH and release oxygen into the air. Absolutely essential. Then the Calvin cycle fixes carbon dioxide into sugars, entirely powering growth from the roots to the canopy. Ultimately, every meal anyone has ever eaten began here — deeply, fundamentally, at the molecular level. That is not a small claim... it is simply true.`;
+
+const FRIENDLY = `Great question — let me walk you through photosynthesis in a friendly way!
+
+Think of a leaf as a tiny solar kitchen. The plant takes in sunlight, water from the roots, and carbon dioxide from the air, and cooks them into sugar for food. Oxygen floats out as a leftover, which is lucky for us because we breathe it.
+
+A few things to remember:
+- Chlorophyll is the green pigment that catches the light
+- The light reactions store energy in ATP and NADPH
+- The Calvin cycle builds sugar from carbon dioxide
+
+Let me know if you'd like a simple diagram next, or know if you want examples from trees versus grass — happy to tailor it!`;
+
 export const DEMO_SAMPLES = [
   { id: 'structured', label: 'Structured', profileId: 'gpt-4-class', text: STRUCTURED },
   { id: 'reflective', label: 'Reflective', profileId: 'claude-class', text: REFLECTIVE },
   { id: 'concise', label: 'Concise', profileId: 'mistral-class', text: CONCISE },
+  { id: 'breakdown', label: 'Breakdown', profileId: 'deepseek-class', text: BREAKDOWN },
+  { id: 'discursive', label: 'Discursive', profileId: 'grok-class', text: DISCURSIVE },
+  { id: 'formal', label: 'Formal', profileId: 'qwen-class', text: FORMAL },
+  { id: 'emphatic', label: 'Emphatic', profileId: 'glm-class', text: EMPHATIC },
+  { id: 'friendly', label: 'Friendly', profileId: 'gemma-class', text: FRIENDLY },
 ];
 
 // Probe prompts in the spirit of the LLMmap query strategy (USENIX
