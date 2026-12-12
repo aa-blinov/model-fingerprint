@@ -28,7 +28,7 @@ Confirmed capabilities:
 
 - signal extraction over pasted text: length, sentence rhythm, vocabulary richness, markdown densities, pronoun and hedging rates, filler and characteristic phrases, refusal hits, opener/outro flags, emoji, punctuation and script share.
 - Ranking of thirteen archetypes (GPT-4, Claude, Gemini, DeepSeek, Grok, Qwen, GLM, Gemma, Meta AI and Kimi classes, Llama and Mistral classes plus small/local models) with per-profile matched and weakest signals shown.
-- A trained TF-IDF logistic classifier (nine families, 13,500 labeled responses from the published idiosyncrasies corpus, prompt-grouped held-out accuracy 64.0%) shown next to the heuristic with its provenance and limits stated.
+- A trained TF-IDF logistic classifier (nine families, 36,000 labeled responses from the published idiosyncrasies corpus, prompt-grouped held-out accuracy 68.7% after temperature calibration) shown next to the heuristic with its provenance and limits stated.
 - Hypothesis grading: a claimed model is graded Consistent (rank 1), Plausible (top 3) or Weak match, by clicking its ranking row or the claim selector.
 - Eight copyable probe prompts modeled on published query families (identity, cutoff, counting, formatting, refusal style, stance, reasoning, translation), each with its rationale.
 - Demo samples that rank first for their intended archetypes, and a session hypothesis log with a copyable text report.

@@ -45,11 +45,12 @@ export function createClassifier(weights) {
     labels,
     predict(text) {
       const vector = tfidfVector(text, vocabIndex, idf);
+      const temperature = weights.temperature || 1;
       const scores = classes.map((_, classIdx) => {
         let score = bias[classIdx] ?? 0;
         const row = matrix[classIdx];
         for (const [idx, value] of vector) score += row[idx] * value;
-        return score;
+        return score / temperature;
       });
       const max = Math.max(...scores);
       const exps = scores.map((s) => Math.exp(s - max));

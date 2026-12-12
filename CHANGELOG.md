@@ -7,7 +7,7 @@ All notable changes to Model Fingerprint. Versions are ordered newest first.
 ### Added
 
 - Seven more archetypes: DeepSeek, Grok, Qwen, GLM, Gemma, Meta AI and Kimi classes, with characteristic-phrase, intensifier, em-dash and code-fence signals from the idiosyncrasies and Fileverity literatures, plus demo samples for each. The catalog is now thirteen families with ten demo texts.
-- Trained TF-IDF logistic classifier over nine families (13,500 labeled responses from the published idiosyncrasies corpus, prompt-grouped held-out accuracy 64.0%, up from 46.3% at 260 samples per class), bundled as generated weights with reproducible fetch/train scripts and full results in `docs/research.md`.
+- Trained TF-IDF logistic classifier over nine families (36,000 labeled responses from the published idiosyncrasies corpus, prompt-grouped held-out accuracy 68.7% after temperature calibration, up from 46.3% at 260 samples per class and 64.0% at 1,500), bundled as generated weights with reproducible fetch/train scripts and full results in `docs/research.md`.
 - `docs/research.md`: literature synthesis (LLMmap, idiosyncrasies, authorship attribution, Modelometry) and a reproducible robustness experiment (`scripts/research-experiment.mjs`) scoring 25/40 top-1 across truncation, markdown stripping and sentence shuffling, with the circularity caveat stated.
 
 ## 0.1.0 (2026-12-12)

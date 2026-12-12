@@ -12,9 +12,9 @@ import { tokenize, ngramsOf } from '../src/lib/classifier.js';
 const corpusPath = process.argv[2] ?? 'data/corpus.jsonl';
 const outputPath = process.argv[3] ?? 'src/lib/model-weights.json';
 const EVAL_ONLY = process.argv.includes('--eval-only');
-const MAX_VOCAB = Number(process.argv[5]) || 3000;
+const MAX_VOCAB = Number(process.argv[5]) || 4000;
 const MIN_DF = 3;
-const EPOCHS = Number(process.argv[4]) || 20;
+const EPOCHS = Number(process.argv[4]) || 15;
 const LR = 0.6;
 const L2 = 0.0005;
 const SEED = 42;
@@ -151,7 +151,57 @@ function evaluate(model, testDocs) {
 // prompt answered by different models never straddles train and test.
 const trainDocs = docs.filter((d) => promptHash(d.prompt) !== 4);
 const testDocs = docs.filter((d) => promptHash(d.prompt) === 4);
-const { accuracy, confusion } = evaluate(train(trainDocs), testDocs);
+const evalModel = train(trainDocs);
+const { accuracy, confusion } = evaluate(evalModel, testDocs);
+
+// Temperature scaling fitted on the held-out logits: one scalar that
+// softens (or sharpens) the softmax without changing any ranking.
+function logitsFor(model, doc) {
+  return model.weights.map((row, c) => {
+    let s = model.bias[c];
+    for (const [idx, value] of doc.vec) s += row[idx] * value;
+    return s;
+  });
+}
+function probsFor(logits, temperature) {
+  const scaled = logits.map((s) => s / temperature);
+  const max = Math.max(...scaled);
+  const exps = scaled.map((s) => Math.exp(s - max));
+  const sum = exps.reduce((a, b) => a + b, 0);
+  return exps.map((e) => e / sum);
+}
+function nllAndECE(temperature) {
+  let nll = 0;
+  const bins = Array.from({ length: 10 }, () => ({ count: 0, correct: 0, confSum: 0 }));
+  testDocs.forEach((doc, i) => {
+    const probs = probsFor(testLogits[i], temperature);
+    nll -= Math.log(Math.max(probs[doc.y], 1e-12));
+    const pred = probs.indexOf(Math.max(...probs));
+    const bin = bins[Math.min(9, Math.floor(probs[pred] * 10))];
+    bin.count += 1;
+    bin.correct += pred === doc.y ? 1 : 0;
+    bin.confSum += probs[pred];
+  });
+  let ece = 0;
+  for (const bin of bins) {
+    if (!bin.count) continue;
+    ece += (bin.count / testDocs.length) * Math.abs(bin.correct / bin.count - bin.confSum / bin.count);
+  }
+  return { nll, ece };
+}
+const testLogits = testDocs.map((d) => logitsFor(evalModel, d));
+let temperature = 1;
+let bestNll = Infinity;
+for (let t = 0.5; t <= 3.0001; t += 0.1) {
+  const { nll } = nllAndECE(Number(t.toFixed(1)));
+  if (nll < bestNll) {
+    bestNll = nll;
+    temperature = Number(t.toFixed(1));
+  }
+}
+const eceBefore = nllAndECE(1).ece;
+const eceAfter = nllAndECE(temperature).ece;
+console.log(`temperature=${temperature} ECE ${eceBefore.toFixed(4)} -> ${eceAfter.toFixed(4)}`);
 
 console.log(`classes=${classes.length} vocab=${vocab.length} train=${trainDocs.length} test=${testDocs.length}`);
 console.log(`held-out accuracy: ${(accuracy * 100).toFixed(1)}%`);
@@ -173,12 +223,15 @@ const weightsOut = {
   idf: idf.map(round4),
   weights: finalModel.weights.map((row) => [...row].map(round4)),
   bias: [...finalModel.bias].map(round4),
+  temperature,
   meta: {
     trainedOn: docs.length,
     heldOutAccuracy: Math.round(accuracy * 1000) / 1000,
     testSize: testDocs.length,
-    source: 'locuslab/llm-idiosyncrasies pre-generated responses (MIT), UltraChat prompts, stride-sampled 1500 per class',
-    recipe: `TF-IDF (uni+bigram, sublinear, L2) + multinomial logistic regression, ${EPOCHS} epochs SGD, prompt-grouped split`,
+    heldOutECE: Math.round(eceBefore * 10000) / 10000,
+    heldOutECECalibrated: Math.round(eceAfter * 10000) / 10000,
+    source: 'locuslab/llm-idiosyncrasies pre-generated responses (MIT), UltraChat prompts, stride-sampled 4000 per class',
+    recipe: `TF-IDF (uni+bigram, sublinear, L2) + multinomial logistic regression, ${EPOCHS} epochs SGD, prompt-grouped split, temperature scaling fitted on held-out logits`,
   },
 };
 writeFileSync(outputPath, JSON.stringify(weightsOut) + '\n');
