@@ -15,7 +15,7 @@
     "node": ">=20"
   },
   "dependencies": {
-    "@monos/ui": "github:aa-blinov/monos-ui",
+    "@monos/ui": "github:aa-blinov/monos-ui#78158dc01b46833d3f8b56b0922babf1985eaf91",
     "lucide-svelte": "^0.302.0"
   },
   "devDependencies": {
