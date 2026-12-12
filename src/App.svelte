@@ -2,6 +2,10 @@
   import { Badge, Button, SelectField, TextArea, Toaster, toast } from '@monos/ui';
   import { Check, Copy, Moon, Plus, Sun, Trash2 } from 'lucide-svelte';
   import { DEMO_SAMPLES, PROBES, PROFILES, analyze, buildReport, rankProfiles, verdictFor } from './lib/fingerprint.js';
+  import { createClassifier } from './lib/classifier.js';
+  import modelWeights from './lib/model-weights.json';
+
+  const classifier = createClassifier(modelWeights);
 
   const MODE_KEY = 'model-fingerprint:mode';
 
@@ -22,6 +26,17 @@
   $: ranked = rankProfiles(features);
   $: verdict = claimedId ? verdictFor(ranked, claimedId) : null;
   $: top = ranked[0];
+  $: mlRanked = classifier.predict(sampleText);
+  $: mlVerdict = (() => {
+    if (!claimedId) return null;
+    const idx = mlRanked.findIndex((r) => r.id === claimedId);
+    if (idx === -1) return null;
+    return {
+      rank: idx + 1,
+      prob: mlRanked[idx].prob,
+      label: idx === 0 ? 'Consistent' : idx < 3 ? 'Plausible' : 'Weak match',
+    };
+  })();
 
   const FEATURE_ROWS = [
     ['Words', (f) => String(f.words)],
@@ -192,14 +207,56 @@
     </div>
 
     <div class="space-y-4">
+      <section class="rounded-ui border border-line bg-surface p-4" aria-label="Trained classifier ranking">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-xs font-semibold uppercase tracking-wider">Trained classifier</h2>
+          <Badge tone="accent">held-out {Math.round(modelWeights.meta.heldOutAccuracy * 100)}%</Badge>
+        </div>
+        <p class="mt-1.5 text-[11px] leading-relaxed text-ink-faint">
+          TF-IDF logistic regression trained on {modelWeights.meta.trainedOn} labeled responses from the
+          llm-idiosyncrasies release (MIT), UltraChat prompts, prompt-grouped held-out split. Nine families;
+          see docs/research.md for the confusion matrix and limits.
+        </p>
+        <ol class="mt-3 space-y-1.5">
+          {#each mlRanked as row, i}
+            <li>
+              <button
+                type="button"
+                aria-pressed={claimedId === row.id}
+                on:click={() => (claimedId = row.id)}
+                class="w-full rounded-ui border bg-canvas px-3 py-2 text-left transition-colors duration-fast {i === 0 ? 'border-ink' : 'border-line hover:border-ink-soft'}"
+              >
+                <span class="flex items-baseline justify-between gap-2">
+                  <span class="text-xs font-bold">
+                    <span class="text-ink-faint tabular-nums">#{i + 1}</span>
+                    {row.label}
+                  </span>
+                  <span class="text-sm font-bold tabular-nums">{Math.round(row.prob * 100)}%</span>
+                </span>
+                <span class="mt-2 block h-1.5 overflow-hidden rounded-full bg-surface-2">
+                  <span class="block h-full {i === 0 ? 'bg-warning' : 'bg-ink-faint'}" style="width: {Math.round(row.prob * 100)}%;"></span>
+                </span>
+              </button>
+            </li>
+          {/each}
+        </ol>
+      </section>
+
       <section class="rounded-ui border border-line bg-surface p-4" aria-label="Candidate ranking">
-        <h2 class="text-xs font-semibold uppercase tracking-wider">Likely archetypes</h2>
-        {#if verdict}
+        <h2 class="text-xs font-semibold uppercase tracking-wider">Archetype similarity (heuristic)</h2>
+        {#if mlVerdict}
+          <div class="mb-3 rounded-ui bg-canvas px-3 py-2.5 text-xs">
+            Hypothesis:
+            <strong>{PROFILES.find((p) => p.id === claimedId)?.name}</strong>
+            <Badge tone={verdictTone(mlVerdict.label)}>{mlVerdict.label}</Badge>
+            <span class="text-ink-faint tabular-nums">classifier rank {mlVerdict.rank} of {mlRanked.length}, {Math.round(mlVerdict.prob * 100)}% · archetype rank {verdict?.rank}</span>
+          </div>
+        {:else if verdict}
           <div class="mb-3 rounded-ui bg-canvas px-3 py-2.5 text-xs">
             Hypothesis:
             <strong>{PROFILES.find((p) => p.id === claimedId)?.name}</strong>
             <Badge tone={verdictTone(verdict.label)}>{verdict.label}</Badge>
-            <span class="text-ink-faint tabular-nums">rank {verdict.rank} of {ranked.length}, score {verdict.score}</span>
+            <span class="text-ink-faint tabular-nums">archetype rank {verdict.rank} of {ranked.length}, score {verdict.score} (no trained class for this family)</span>
           </div>
         {/if}
         <ol class="space-y-1.5">
@@ -303,7 +360,13 @@
             size="sm"
             class="flex-1"
             on:click={() =>
-              copyText(buildReport({ text: sampleText, features, ranked, claimedId: claimedId || null }), () => {
+              copyText(
+                buildReport({ text: sampleText, features, ranked, claimedId: claimedId || null }) +
+                  '\nTrained classifier (TF-IDF, held-out ' +
+                  Math.round(modelWeights.meta.heldOutAccuracy * 100) +
+                  '%):\n' +
+                  mlRanked.map((r) => `- ${r.label}: ${Math.round(r.prob * 100)}%`).join('\n'),
+                () => {
                 copiedReport = true;
                 setTimeout(() => (copiedReport = false), 1800);
               })}

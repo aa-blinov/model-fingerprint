@@ -21,6 +21,9 @@ On this machine the sibling `golden-repo` directory is empty and the standard li
 | Path | What it is |
 | --- | --- |
 | `src/lib/fingerprint.js` | Pure signal extraction (`analyze`), archetype profiles, range scoring, ranking, hypothesis verdicts, report builder, demo samples and probe prompts. No DOM. |
+| `src/lib/classifier.js` | Browser inference for the bundled TF-IDF logistic classifier (tokenize, TF-IDF transform, softmax). Pure. |
+| `src/lib/model-weights.json` | Generated weights from `scripts/train-classifier.mjs`. Do not hand-edit; retrain instead. |
+| `scripts/fetch-corpus.py` / `scripts/train-classifier.mjs` | Download the labeled corpus (git-ignored `data/`) and refit the classifier with a prompt-grouped held-out evaluation. |
 | `src/App.svelte` | The interface on `@monos/ui`: sample editor, demo loader, claim selector, ranked candidates with bars, evidence lists, signals grid, probe list, hypothesis log. |
 | `src/app.css` | Kit styles import plus Tailwind directives and the theme-switch guard. |
 | `src/main.js` | Mounts `App.svelte`. Nothing else. |
@@ -48,4 +51,5 @@ On this machine the sibling `golden-repo` directory is empty and the standard li
 - **Comments explain *why*, never *what*.**
 - **No emojis**, in any file. The house style bans them and the checker fails the build. (Emoji density in an analyzed sample is still measured; that is data, not decoration.)
 - **Keep `src/lib/fingerprint.js` DOM-free** so `npm test` runs under plain Node.
+- **Weights are generated, never edited.** `src/lib/model-weights.json` comes from `scripts/train-classifier.mjs` over the corpus from `scripts/fetch-corpus.py`; changing vocabulary or epochs changes held-out accuracy, so rerun the trainer and record the new number in `docs/research.md` in the same commit.
 - **Profile edits are measurement changes.** Note range or phrase changes in the changelog with the reason; verdicts already pasted into tickets do not update themselves.

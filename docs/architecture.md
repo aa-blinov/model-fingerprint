@@ -16,6 +16,10 @@ The profiles are hypotheses, not measurements: ranges were set from the publishe
 
 `App.svelte` recomputes signals and ranking on every keystroke (extraction over a pasted sample is cheap), renders the ranked candidates as clickable rows that double as the hypothesis selector, and shows the top candidate's matched and weakest signals beside the raw signal grid. The probe panel ships eight prompts modeled on LLMmap's query families (identity, cutoff, counting, formatting, refusal style, stance, reasoning, translation), each copyable, with the caveat from the paper attached to the identity probe: self-reports regularly lie, and the probe's value is the distinctive answer, not the claim. Analysis is entirely local; the page never calls the endpoints it discusses.
 
+## The trained classifier
+
+Next to the archetype scorer, the page ships a real TF-IDF logistic regression. `scripts/fetch-corpus.py` stride-samples 2,340 labeled responses (260 per family across nine families) from the pre-generated UltraChat responses published with the idiosyncrasies paper (MIT); `scripts/train-classifier.mjs` builds a 2,000-term uni+bigram vocabulary, evaluates on a prompt-grouped held-out split (46.3% top-1, the prompt grouping removes same-prompt leakage that random splits allow), refits on all data, and writes the weights to `src/lib/model-weights.json`. Browser inference in `src/lib/classifier.js` shares tokenization and the TF-IDF transform with the trainer, so the shipped weights run exactly as trained. Nine families get classifier probabilities; Meta AI, Kimi, GLM and small/local remain archetype-only until labeled corpora for them are wired in, and the UI labels the two systems differently.
+
 ## Stack: Svelte plus the house kit
 
 Svelte owns rendering and the kit owns the look, which keeps the framework out of the measurement: `src/lib/fingerprint.js` stays plain dependency-free JavaScript that Node tests directly, including the demo-ranking invariants. Vite is only the dev server and bundler for `dist/`, which GitHub Pages deploys; the relative `base` keeps that bundle working under the `/model-fingerprint/` sub-path.

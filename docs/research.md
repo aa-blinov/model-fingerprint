@@ -22,6 +22,17 @@ Three tiers of method, in decreasing accuracy and increasing transparency:
 
 The tool therefore reports similarity to archetypes, never identification, and the UI says so wherever scores appear.
 
+## Trained classifier experiment (this repository)
+
+The page ships a real trained classifier next to the archetype heuristic, so the two can be compared on the same sample. Protocol, all reproducible from this repository:
+
+- **Corpus.** Stride-sampled 260 responses per class (2,340 total) from the pre-generated UltraChat responses published with the idiosyncrasies paper (MIT release, locuslab/llm-idiosyncrasies): ChatGPT (gpt-4o-2024-08-06), Claude (claude-3-5-sonnet-20241022), Grok (grok-beta), Gemini (gemini-1.5-pro-002), DeepSeek (deepseek-chat), Llama3.1-8B-Instruct, Gemma2-9B-it, Qwen2.5-7B-Instruct and Mistral-7B-Instruct-v0.3. Fetch with `python scripts/fetch-corpus.py` (downloads land in git-ignored `data/`).
+- **Model.** TF-IDF over word unigrams+bigrams (min document frequency 3, vocabulary capped at 2,000 by frequency, sublinear tf, L2-normalized) into multinomial logistic regression (30 epochs SGD, deterministic seed). Tokenization and transforms are shared with the browser inference code in `src/lib/classifier.js`, so the saved weights (`src/lib/model-weights.json`, 164 KB) run exactly as trained. Retrain with `node scripts/train-classifier.mjs`.
+- **Split.** Prompt-grouped 80/20: a hash of the normalized prompt decides the fold, so the same UltraChat prompt answered by different models never straddles train and test. This is stricter than the random splits behind the headline literature numbers and removes prompt-leakage optimism. Test size 434.
+- **Result.** Held-out top-1 accuracy **46.3%** over nine classes (chance 11.1%). Per-class recall: Claude 76.0%, Grok 61.5%, DeepSeek 47.1%, Gemini 46.5%, Qwen 42.4%, ChatGPT 41.7%, Gemma 36.0%, Mistral 36.2%, Llama 31.9%. The shipped weights come from a final refit on all 2,340 samples with the same recipe; the 46.3% figure is the held-out estimate for that recipe, not a resubstitution score.
+
+Why this sits far below the paper's 85.5% TF-IDF headline, honestly: the paper trains on roughly 11,000 responses per class (over 40x our sample), classifies five chat APIs instead of nine families, and splits randomly rather than by prompt. Doubling epochs and vocabulary made our held-out score worse (44.9%), a small-data overfitting signature the run preserved in the training script's constants history discussion. With the full 11K-per-class files the same code path should climb substantially; that trade (hundreds of MB of downloads) was deliberately not taken for a browser tool.
+
 ## Robustness experiment (this repository)
 
 Question: how stable is the tier-3 scorer when the sample is degraded the way real samples arriving from third-party endpoints routinely are (shorter than the demo, stripped of markdown by a wrapper, reordered)?

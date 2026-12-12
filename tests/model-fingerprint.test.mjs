@@ -11,6 +11,8 @@ import {
   DEMO_SAMPLES,
   PROBES,
 } from '../src/lib/fingerprint.js';
+import { createClassifier } from '../src/lib/classifier.js';
+import modelWeights from '../src/lib/model-weights.json' with { type: 'json' };
 
 let passed = 0;
 function check(name, fn) {
@@ -91,6 +93,26 @@ check('buildReport carries ranking, hypothesis and the caveat', () => {
   assert.match(report, /Model Fingerprint report/);
   assert.match(report, /Hypothesis: GPT-4 class -> Consistent/);
   assert.match(report, /not model attribution/);
+});
+
+check('the bundled classifier is well-formed', () => {
+  assert.equal(modelWeights.classes.length, 9);
+  assert.equal(modelWeights.weights.length, 9);
+  assert.ok(modelWeights.vocab.length >= 1000);
+  assert.equal(modelWeights.weights[0].length, modelWeights.vocab.length);
+  assert.ok(modelWeights.meta.heldOutAccuracy > 0.3, `held-out ${modelWeights.meta.heldOutAccuracy}`);
+  assert.ok(modelWeights.meta.trainedOn >= 2000);
+});
+
+check('the classifier returns a probability distribution', () => {
+  const classifier = createClassifier(modelWeights);
+  const ranked = classifier.predict(DEMO_SAMPLES[0].text);
+  assert.equal(ranked.length, 9);
+  const total = ranked.reduce((s, r) => s + r.prob, 0);
+  assert.ok(Math.abs(total - 1) < 1e-6, `probabilities sum to ${total}`);
+  assert.ok(ranked[0].prob >= ranked[1].prob);
+  const empty = classifier.predict('');
+  assert.ok(Math.abs(empty.reduce((s, r) => s + r.prob, 0) - 1) < 1e-6);
 });
 
 console.log(`\nAll ${passed} checks passed.`);
