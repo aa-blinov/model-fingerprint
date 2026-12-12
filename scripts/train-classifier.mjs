@@ -11,9 +11,10 @@ import { tokenize, ngramsOf } from '../src/lib/classifier.js';
 
 const corpusPath = process.argv[2] ?? 'data/corpus.jsonl';
 const outputPath = process.argv[3] ?? 'src/lib/model-weights.json';
-const MAX_VOCAB = 2000;
+const EVAL_ONLY = process.argv.includes('--eval-only');
+const MAX_VOCAB = Number(process.argv[5]) || 3000;
 const MIN_DF = 3;
-const EPOCHS = 30;
+const EPOCHS = Number(process.argv[4]) || 20;
 const LR = 0.6;
 const L2 = 0.0005;
 const SEED = 42;
@@ -159,6 +160,10 @@ classes.forEach((id, i) => {
   console.log(`${labels[i]}: recall ${(confusion[i][i] / rowTotal * 100).toFixed(1)}%  confusion=${JSON.stringify(confusion[i])}`);
 });
 
+if (EVAL_ONLY) {
+  console.log('eval-only: weights file not written');
+  process.exit(0);
+}
 const finalModel = train(docs);
 const round4 = (n) => Math.round(n * 10000) / 10000;
 const weightsOut = {
@@ -172,7 +177,7 @@ const weightsOut = {
     trainedOn: docs.length,
     heldOutAccuracy: Math.round(accuracy * 1000) / 1000,
     testSize: testDocs.length,
-    source: 'locuslab/llm-idiosyncrasies pre-generated responses (MIT), UltraChat prompts, stride-sampled 260 per class',
+    source: 'locuslab/llm-idiosyncrasies pre-generated responses (MIT), UltraChat prompts, stride-sampled 1500 per class',
     recipe: `TF-IDF (uni+bigram, sublinear, L2) + multinomial logistic regression, ${EPOCHS} epochs SGD, prompt-grouped split`,
   },
 };
